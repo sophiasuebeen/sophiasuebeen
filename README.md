@@ -1,15 +1,18 @@
-<a href="https://portfolio-12-01-2026.sophiasbpark.workers.dev">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/intro_dark.svg">
-    <img src="./assets/intro_light.svg" width="880" alt="Sophia Park. Math and Computer Science at NYU; data science, machine learning, finance. Things I code with: Python, Java, C, JavaScript, TypeScript, PyTorch, MySQL, MongoDB, React, Node.js, Spring, HTML, CSS, Git, Docker">
-  </picture>
-</a>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./garden/hello_dark.svg">
+  <img src="./garden/hello_light.svg" width="880" alt="Hi! I'm Sophia.">
+</picture>
 
-<p>
-  <a href="https://portfolio-12-01-2026.sophiasbpark.workers.dev">Portfolio ↗</a>
-  &nbsp;·&nbsp;
-  <a href="https://linkedin.com/in/sophia-park-97b348368">LinkedIn ↗</a>
-</p>
+<a href="https://portfolio-12-01-2026.sophiasbpark.workers.dev">Portfolio ↗</a>
+&nbsp;·&nbsp;
+<a href="https://linkedin.com/in/sophia-park-97b348368">LinkedIn ↗</a>
+
+<br /><br />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/stack_dark.svg">
+  <img src="./assets/stack_light.svg" width="880" alt="Things I code with: Python, Java, C, JavaScript, TypeScript, PyTorch, MySQL, MongoDB, React, Node.js, Spring, HTML, CSS, Git, Docker">
+</picture>
 
 <br />
 

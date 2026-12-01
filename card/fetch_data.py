@@ -14,7 +14,11 @@ QUERY = """
 query($login:String!){ user(login:$login){ contributionsCollection{
   totalCommitContributions totalPullRequestContributions totalIssueContributions
   contributionCalendar{ totalContributions weeks{ contributionDays{ date weekday contributionCount } } }
-}}}"""
+}
+  repositories(first:5, ownerAffiliations:OWNER, privacy:PUBLIC, orderBy:{field:PUSHED_AT, direction:DESC}){
+    nodes{ name isFork }
+  }
+}}"""
 
 
 def gql():
@@ -26,18 +30,26 @@ def gql():
         j = json.load(r)
     if "errors" in j:
         raise SystemExit(j["errors"])
-    return j["data"]["user"]["contributionsCollection"]
+    u = j["data"]["user"]
+    c = u["contributionsCollection"]
+    # most recently pushed public repo, skipping this profile repo (the hourly bot pushes to it)
+    c["recent_repo"] = next((r["name"] for r in u["repositories"]["nodes"]
+                             if not r["isFork"] and r["name"].lower() != USER.lower()), None)
+    return c
 
 
-def sun_times():
+def seoul_weather():
+    """-> (sunrise, sunset, {"temp": 3.2, "code": 0}) ; Nones if Open-Meteo is unreachable."""
     url = ("https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.978"
-           "&daily=sunrise,sunset&timezone=Asia%2FSeoul&forecast_days=1")
+           "&daily=sunrise,sunset&current=temperature_2m,weather_code&timezone=Asia%2FSeoul&forecast_days=1")
     try:
         with urllib.request.urlopen(url, timeout=20) as r:
-            d = json.load(r)["daily"]
-        return d["sunrise"][0], d["sunset"][0]      # "2026-12-01T07:31"
+            j = json.load(r)
+        d, cur = j["daily"], j.get("current") or {}
+        now = {"temp": cur.get("temperature_2m"), "code": cur.get("weather_code")}
+        return d["sunrise"][0], d["sunset"][0], now      # "2026-12-01T07:31"
     except Exception:
-        return None, None
+        return None, None, None
 
 
 def main():
@@ -59,7 +71,7 @@ def main():
     active = [n for _, n in days if n > 0]
     busiest = f'{bcount} · {datetime.date.fromisoformat(bdate).strftime("%b")} {int(bdate[-2:])}' if bcount else "—"
 
-    sunrise, sunset = sun_times()
+    sunrise, sunset, weather = seoul_weather()
     out = {
         "weeks": weeks[-52:],
         "stats": {
@@ -73,6 +85,8 @@ def main():
         },
         "sunrise": sunrise,
         "sunset": sunset,
+        "weather": weather,
+        "recent_repo": c.get("recent_repo"),
     }
     json.dump(out, open(sys.argv[1], "w"), ensure_ascii=False, indent=1)
     print(json.dumps(out["stats"], ensure_ascii=False), sunrise, sunset)

@@ -1,21 +1,14 @@
 <a href="https://portfolio-12-01-2026.sophiasbpark.workers.dev">
-  <img src="assets/portfolio-preview.png" alt="Hi there! I'm Sophia, a senior at NYU majoring in Math and Computer Science." width="100%" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/intro_dark.svg">
+    <img src="./assets/intro_light.svg" width="880" alt="Sophia Park. Math and Computer Science at NYU; data science, machine learning, finance. Things I code with: Python, Java, C, JavaScript, TypeScript, PyTorch, MySQL, MongoDB, React, Node.js, Spring, HTML, CSS, Git, Docker">
+  </picture>
 </a>
 
-<p align="center">
-  <sub>
-    <a href="https://portfolio-12-01-2026.sophiasbpark.workers.dev"><b>Portfolio ↗</b></a>
-    &nbsp;·&nbsp;
-    <a href="https://linkedin.com/in/sophia-park-97b348368"><b>LinkedIn ↗</b></a>
-  </sub>
-</p>
-
-<br />
-
-<h3 align="center">Things I code with</h3>
-
-<p align="center">
-  <img src="assets/stack.svg" alt="Python, Java, C, MySQL, MongoDB, Git, PyTorch, Spring, JavaScript, TypeScript, React, HTML, CSS, Node.js, Docker" />
+<p>
+  <a href="https://portfolio-12-01-2026.sophiasbpark.workers.dev">Portfolio ↗</a>
+  &nbsp;·&nbsp;
+  <a href="https://linkedin.com/in/sophia-park-97b348368">LinkedIn ↗</a>
 </p>
 
 <br />

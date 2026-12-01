@@ -1,4 +1,4 @@
-"""Hello card: name and a little voxel lotus pond, in the garden card's type and colours. Standard library only.
+"""Hello card: name, a short about row, and a little voxel lotus pond, in the garden card's type and colours. Standard library only.
 Run hourly from Actions after fetch_data.py.
 
 usage: python3 card/hello_card.py OUT_DIR [--data data.json]   -> OUT_DIR/hello_{light,dark}.svg
@@ -10,8 +10,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TZ = ZoneInfo("Asia/Seoul")
 
 NAME = "Hi! I&#8217;m Sophia."
+ABOUT = [("Based in", "Seoul &#183; NYC"),
+         ("Focus", "Software Engineering &amp; Data Science"),
+         ("Currently at", "Seoul, KR")]
 NAME_W = 599                 # rendered width of NAME at 96px (2x coords); places the cursor
-W, H, X0 = 1760, 200, 4      # 2x coordinates, shown at 880px
+W, H, X0 = 1760, 280, 4      # 2x coordinates, shown at 880px
 
 THEMES = {
     "light": {"ink": "#1d3a22", "sub": "#3f6447", "mut": "#5a7a5c", "cursor": "#6fa35a"},
@@ -148,6 +151,7 @@ def build(theme, css, data, now):
 @keyframes rise{{from{{opacity:0;transform:translateY(14px)}}to{{opacity:1;transform:none}}}}
 @keyframes blink{{50%{{opacity:0}}}}
 .name{{animation:rise 1s ease-out both}}
+.about{{animation:rise 1s ease-out .3s both}}
 .cursor{{fill:{c['cursor']};animation:blink 1.1s steps(1) infinite}}
 @keyframes float{{0%,100%{{transform:translateY(0)}}50%{{transform:translateY(-4px)}}}}
 @keyframes glint{{0%,100%{{opacity:0}}50%{{opacity:.95}}}}
@@ -155,10 +159,15 @@ def build(theme, css, data, now):
 .glint{{animation:glint 2.4s ease-in-out infinite}}
 </style>"""
 
-    body = [f'<g class="name">{t(X0 - 4, 128, "InterD", 600, 96, "ink", NAME, chr(32) + "letter-spacing=" + chr(34) + "-2" + chr(34))}</g>',
-            f'<rect class="cursor" x="{X0 + NAME_W + 10}" y="54" width="7" height="82" rx="1"/>']
+    body = [f'<g class="name">{t(X0 - 4, 110, "InterD", 600, 96, "ink", NAME, chr(32) + "letter-spacing=" + chr(34) + "-2" + chr(34))}</g>',
+            f'<rect class="cursor" x="{X0 + NAME_W + 10}" y="36" width="7" height="82" rx="1"/>']
 
-    (pond_svg, float_svg), P = voxels_svg(list(lotus_voxels()), (1470, 6, 1752, H - 6))
+    about = []
+    for (label, value), x in zip(ABOUT, (X0, X0 + 330, X0 + 960)):
+        about += [t(x, 196, "InterT", 400, 24, "mut", label), t(x, 236, "InterT", 500, 30, "ink", value)]
+    body.append(f'<g class="about">{"".join(about)}</g>')
+
+    (pond_svg, float_svg), P = voxels_svg(list(lotus_voxels()), (1470, 30, 1752, H - 30))
     rnd = random.Random(3)
     glints = []
     for i in range(9):                                             # sun glints twinkling on the water

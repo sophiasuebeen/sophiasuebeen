@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./garden/hello_dark.svg">
-  <img src="./garden/hello_light.svg" width="880" alt="Hi! I'm Sophia.">
+  <source media="(prefers-color-scheme: dark)" srcset="./garden/hello_dark.svg?v=c33f3f3d893a61cd">
+  <img src="./garden/hello_light.svg?v=07f1ce62ac9a7492" width="880" alt="Hi! I'm Sophia.">
 </picture>
 
 <a href="https://portfolio-12-01-2026.sophiasbpark.workers.dev">Portfolio ↗</a>
@@ -18,7 +18,7 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./garden/garden_dark.svg">
-    <img src="./garden/garden_light.svg" width="880" alt="Contribution Garden: my GitHub contributions over the last year, under Seoul's current sky">
+    <source media="(prefers-color-scheme: dark)" srcset="./garden/garden_dark.svg?v=0f31ac8741ceda8c">
+    <img src="./garden/garden_light.svg?v=343ed00d5d85ed7a" width="880" alt="Contribution Garden: my GitHub contributions over the last year, under Seoul's current sky">
   </picture>
 </p>

@@ -2,17 +2,29 @@ name: Contribution Garden
 
 on:
   schedule:
-    - cron: "5 * * * *"      # every hour
-  workflow_dispatch:          # "Run workflow" button
+    - cron: "2-57/5 * * * *"  # Every five minutes, offset from the top of the hour.
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/garden.yml"
+      - "card/**"
 
 permissions:
   contents: write
 
+concurrency:
+  group: contribution-garden
+  cancel-in-progress: false
+
 jobs:
   garden:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
@@ -24,16 +36,17 @@ jobs:
           GH_USER: ${{ github.repository_owner }}
         run: python3 card/fetch_data.py data.json
 
-      - name: Render garden
+      - name: Render garden and refresh image URLs
         run: |
           python3 card/garden_card.py garden --data data.json
           python3 card/hello_card.py garden --data data.json
+          python3 card/update_readme.py
 
-      - name: Commit
+      - name: Commit changed images
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add garden/*.svg
-          git diff --cached --quiet || git commit -m "🌿 update garden"
+          git add garden/*.svg README.md
+          git diff --cached --quiet || git commit -m "Refresh contribution garden"
           git pull --rebase -q
           git push

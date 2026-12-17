@@ -7,6 +7,8 @@ Standard library only.
 import math, random, sys, os
 import os as _os
 MODE = _os.environ.get("MODE", "day")
+THEME = _os.environ.get("THEME", "summer")
+WINTER = THEME == "winter"
 
 # ------------------------------------------------------------------ data
 DATA = {
@@ -107,8 +109,11 @@ for (w, d), n in DATA.items():
     z = 6 if w < 26 else 5
     h = 1 + int(round(math.sqrt(n) * .75))
     for k in range(h - 1):
-        put(x, y, z + k, "leaf", jitter(rng.choice(["#3f8a2a", "#4f9a2e", "#2f7326"]), .05))
-    top = "#f2a2c4" if n >= 12 else "#a983e6" if n >= 5 else "#c9b2f2"
+        put(x, y, z + k, "leaf", jitter(rng.choice(["#2a5a33", "#316a3a", "#24502d"] if WINTER else ["#3f8a2a", "#4f9a2e", "#2f7326"]), .05))
+    if WINTER:
+        top = "#d9364f" if n >= 12 else "#f08aa8" if n >= 5 else "#fff1f3"
+    else:
+        top = "#f2a2c4" if n >= 12 else "#a983e6" if n >= 5 else "#c9b2f2"
     put(x, y, z + h - 1, "flower", jitter(top, .04))
 
 
@@ -131,10 +136,10 @@ P_TEAL = ["#4f9a52", "#5fa95e", "#3d8746", "#6fb86a", "#2f7442"]
 P_YEL = ["#9cc843", "#b4d652", "#c6df63", "#86b83a", "#d4e57a"]
 
 
-def tree(cx, cy, trunk_h, R, seed, willow=False, pal=None, lobes_n=8):
+def tree(cx, cy, trunk_h, R, seed, willow=False, pal=None, lobes_n=8, ltype="leaf", bark="#6b4a2f"):
     r = random.Random(seed)
     for z in range(G, G + trunk_h):
-        put(cx, cy, z, "wood", jitter("#6b4a2f", .06, r))
+        put(cx, cy, z, "wood", jitter(bark, .06, r))
         if z == G:
             for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)):
                 if r.random() < .6:
@@ -160,7 +165,7 @@ def tree(cx, cy, trunk_h, R, seed, willow=False, pal=None, lobes_n=8):
             return
         k = .82 + .32 * max(0, min(1, (z - lo) / (hi - lo)))      # brighter toward the crown
         c = jitter(r.choice(pal), .06, r)
-        put(x, y, z, "leaf", tuple(min(1, v * k) for v in c))
+        put(x, y, z, ltype, tuple(min(1, v * k) for v in c))
     for lb in lobes:
         blob_fill(*lb, leaf, .3, r)
     if willow:
@@ -174,13 +179,54 @@ def tree(cx, cy, trunk_h, R, seed, willow=False, pal=None, lobes_n=8):
                 put(x, y, z0 - k, "leaf", jitter(r.choice(pal), .05, r))
 
 
+P_SPRUCE = ["#1f4d34", "#245a3b", "#2c6643", "#1a4430", "#2f6a48"]
+P_EVER = ["#2f6438", "#386f3f", "#2a5a33", "#41783f", "#335f3a"]
+
+
+def spruce(cx, cy, h, R, seed):
+    r = random.Random(seed)
+    for z in range(G, G + h - 1):
+        put(cx, cy, z, "wood", jitter("#5a3e2b", .06, r))
+    z0 = G + 2
+    for z in range(z0, G + h + 2):
+        t = (z - z0) / (G + h + 2 - z0)
+        rad = R * (1 - t) * (1 + .28 * (((z - z0) % 3) == 0)) + .3     # stepped tiers
+        for x in range(int(cx - rad - 1), int(cx + rad + 2)):
+            for y in range(int(cy - rad - 1), int(cy + rad + 2)):
+                if (x + .5 - cx - .5) ** 2 + (y + .5 - cy - .5) ** 2 < rad * rad * (1 - r.uniform(0, .18)):
+                    if world.get((x, y, z), ("",))[0] != "wood":
+                        put(x, y, z, "leaf", jitter(r.choice(P_SPRUCE), .05, r))
+
+
+def plum_tree(cx, cy, trunk_h, R, seed, blossoms):
+    """bare dark branches with clouds of blossom (매화)"""
+    r = random.Random(seed)
+    for z in range(G, G + trunk_h):
+        put(cx + (1 if z > G + trunk_h * .6 else 0), cy, z, "wood", jitter("#3d2b25", .06, r))
+    tips = []
+    for _ in range(7):
+        a = r.uniform(0, 2 * math.pi)
+        x, y, z = cx + .5, cy + .5, G + trunk_h * r.uniform(.55, .9)
+        for k in range(int(R * 1.1)):
+            x += math.cos(a) * .9; y += math.sin(a) * .9; z += r.uniform(.2, .7)
+            a += r.uniform(-.4, .4)
+            put(int(x), int(y), int(z), "wood", jitter("#3d2b25", .06, r))
+        tips.append((x, y, z))
+
+    def bloom(x, y, z, d):
+        if r.random() < .55 and world.get((x, y, z), ("",))[0] != "wood":
+            put(x, y, z, "flower", jitter(r.choice(blossoms), .05, r))
+    for (x, y, z) in tips:
+        blob_fill(x, y, z, R * .42, R * .42, R * .32, bloom, .3, r)
+
+
 def flower_bush(cx, cy, rx, ry, rz, flower_pal, seed, density=.5):
     r = random.Random(seed)
     cells = []
 
     def leaf(x, y, z, d):
         if (x, y, z) not in world:
-            put(x, y, z, "leaf", jitter(r.choice(["#2f6b2a", "#3b7a30", "#2a5e26", "#467f33"]), .05, r))
+            put(x, y, z, "leaf", jitter(r.choice(["#24502d", "#2a5a33", "#1f472a", "#30613a"] if WINTER else ["#2f6b2a", "#3b7a30", "#2a5e26", "#467f33"]), .05, r))
             cells.append((x, y, z, d))
     blob_fill(cx, cy, G + rz * .55, rx, ry, rz, leaf, .25, r)
     centers = [c for c in cells if c[3] > .45 and r.random() < .06 * density * 4]
@@ -194,31 +240,53 @@ def flower_bush(cx, cy, rx, ry, rz, flower_pal, seed, density=.5):
 PURPLE = ["#7d5cc6", "#9472dc", "#a989e6", "#6a4bb2", "#b79cee"]
 PINKS = ["#e98ab3", "#f2a6c6", "#d9709e", "#f7c3d8"]
 
-# back row of big trees (behind terraces) — dense and layered like the photo
-# far layer (darker, taller) then the main row — layered like the park photo
-tree(11, -3, 14, 6.0, 21, pal=P_TEAL, lobes_n=7)
-tree(25, -3, 15, 6.4, 22, pal=P_DEEP, lobes_n=7)
-tree(37, 0, 13, 5.4, 23, pal=P_TEAL, lobes_n=6)
-tree(4, 4, 11, 6.8, 1, pal=P_LIME)
-tree(18, 2, 12, 7.4, 2)
-tree(31, 2, 11, 7.0, 3, pal=P_YEL)
-tree(39, 8, 9, 6.0, 4, pal=P_DEEP)
-tree(2, 12, 8, 5.0, 6, pal=P_YEL)
-# rhododendron walls
-flower_bush(3.0, 17, 3.8, 6.0, 4.8, PURPLE, 11, 1.0)
-flower_bush(10, 5.5, 3.2, 2.2, 3.4, PURPLE + PINKS[:1], 17, .9)
-flower_bush(23, 6.5, 4.5, 2.4, 3.0, PURPLE + PINKS[:1], 12, .7)
-flower_bush(37.5, 17, 3.2, 4.5, 3.4, PURPLE, 13, .8)
-# willow over the pond (front-right of pond) and a pink bush on the bank
-tree(4, 24, 10, 5.0, 5, willow=True)
-flower_bush(22, 31, 2.4, 2.4, 2.2, PINKS, 14, 1.0)
-flower_bush(39, 22, 2.4, 3.2, 2.6, PURPLE, 15, .8)
-flower_bush(28, 30, 2.2, 2.0, 1.8, PINKS + PURPLE[:2], 16, 1.0)
+if not WINTER:
+    # back row of big trees (behind terraces) — dense and layered like the photo
+    # far layer (darker, taller) then the main row — layered like the park photo
+    tree(11, -3, 14, 6.0, 21, pal=P_TEAL, lobes_n=7)
+    tree(25, -3, 15, 6.4, 22, pal=P_DEEP, lobes_n=7)
+    tree(37, 0, 13, 5.4, 23, pal=P_TEAL, lobes_n=6)
+    tree(4, 4, 11, 6.8, 1, pal=P_LIME)
+    tree(18, 2, 12, 7.4, 2)
+    tree(31, 2, 11, 7.0, 3, pal=P_YEL)
+    tree(39, 8, 9, 6.0, 4, pal=P_DEEP)
+    tree(2, 12, 8, 5.0, 6, pal=P_YEL)
+    # rhododendron walls
+    flower_bush(3.0, 17, 3.8, 6.0, 4.8, PURPLE, 11, 1.0)
+    flower_bush(10, 5.5, 3.2, 2.2, 3.4, PURPLE + PINKS[:1], 17, .9)
+    flower_bush(23, 6.5, 4.5, 2.4, 3.0, PURPLE + PINKS[:1], 12, .7)
+    flower_bush(37.5, 17, 3.2, 4.5, 3.4, PURPLE, 13, .8)
+    # willow over the pond (front-right of pond) and a pink bush on the bank
+    tree(4, 24, 10, 5.0, 5, willow=True)
+    flower_bush(22, 31, 2.4, 2.4, 2.2, PINKS, 14, 1.0)
+    flower_bush(39, 22, 2.4, 3.2, 2.6, PURPLE, 15, .8)
+    flower_bush(28, 30, 2.2, 2.0, 1.8, PINKS + PURPLE[:2], 16, 1.0)
+else:
+    CAMELLIA = ["#d9364f", "#c42a44", "#e8566b", "#f08aa8", "#fff1f3"]
+    PLUM = ["#f7c6d6", "#fbe1ea", "#f4a9c2", "#fff6f8"]
+    spruce(11, -2, 14, 4.4, 21)
+    spruce(25, -2, 15, 4.8, 22)
+    spruce(37, 1, 13, 4.0, 23)
+    spruce(5, 4, 15, 5.0, 1)
+    spruce(18, 2, 16, 5.4, 2)
+    tree(31, 2, 10, 6.6, 3, pal=P_EVER)
+    spruce(39, 8, 11, 3.8, 4)
+    spruce(2, 12, 9, 3.4, 6)
+    # camellia hedges
+    flower_bush(3.0, 17, 3.8, 6.0, 4.8, CAMELLIA, 11, 1.0)
+    flower_bush(10, 5.5, 3.2, 2.2, 3.4, CAMELLIA, 17, .9)
+    flower_bush(23, 6.5, 4.5, 2.4, 3.0, CAMELLIA[:3], 12, .7)
+    flower_bush(37.5, 17, 3.2, 4.5, 3.4, CAMELLIA, 13, .8)
+    # plum blossom by the frozen pond
+    plum_tree(4, 24, 7, 5.0, 5, PLUM)
+    flower_bush(22, 31, 2.4, 2.4, 2.2, CAMELLIA[3:], 14, 1.0)
+    flower_bush(39, 22, 2.4, 3.2, 2.6, CAMELLIA, 15, .8)
+    flower_bush(28, 30, 2.2, 2.0, 1.8, CAMELLIA, 16, 1.0)
 
 # pond extras (non-grid boxes): lily pads, lotus
 EXTRAS = []   # (x0,y0,z0,x1,y1,z1, typ, rgb)
 WATER_TOP = 2.78
-for _ in range(16):
+for _ in range(0 if WINTER else 16):
     while True:
         x, y = rng.uniform(3, 20), rng.uniform(25, 32)
         if POND(int(x), int(y)):
@@ -228,6 +296,26 @@ for _ in range(16):
     if rng.random() < .4:
         EXTRAS.append((x + s * .3, y + s * .3, WATER_TOP + .12, x + s * .3 + .42, y + s * .3 + .42, WATER_TOP + .5,
                        "lotus", jitter(rng.choice(["#f4a9c8", "#fbd0e1", "#ee8fb7"]), .03)))
+
+if WINTER:
+    sr = random.Random(31)
+    for _ in range(9):     # snow drifts on the ice
+        while True:
+            x, y = sr.uniform(3, 20), sr.uniform(25, 32)
+            if POND(int(x), int(y)):
+                break
+        w = sr.uniform(.8, 1.8)
+        EXTRAS.append((x, y, WATER_TOP, x + w, y + w * .7, WATER_TOP + .14, "snow", hexrgb("#f4f8fd")))
+    def boxes(ox, oy, k, parts):
+        for (x0, y0, z0, x1, y1, z1, t, c) in parts:
+            EXTRAS.append((ox + x0 * k, oy + y0 * k, G + z0 * k, ox + x1 * k, oy + y1 * k, G + z1 * k, t, hexrgb(c)))
+    W_ = "#f6f9fd"
+    boxes(32.4, 27.4, 1.7, [(0, 0, 0, 1.1, 1.1, 1.0, "snow", W_), (.17, .17, 1.0, .93, .93, 1.72, "snow", W_),
+                            (.3, .3, 1.72, .8, .8, 2.22, "snow", W_), (.8, .48, 1.9, 1.15, .62, 2.02, "lotus", "#f08a2c"),
+                            (.25, .25, 2.22, .85, .85, 2.32, "wood", "#2b2522"), (.38, .38, 2.32, .72, .72, 2.72, "wood", "#2b2522"),
+                            (.93, .2, 1.45, 1.0, .9, 1.6, "flower", "#d9364f")])
+    boxes(6.6, 15.8, 1.6, [(0, 0, 0, .9, .9, .3, "stone", "#b9b4aa"), (.3, .3, .3, .6, .6, 1.2, "stone", "#b9b4aa"),
+                           (.1, .1, 1.2, .8, .8, 1.75, "lamp", "#ffd27a"), (-.05, -.05, 1.75, .95, .95, 2.0, "snow", "#f4f8fd")])
 
 tr = random.Random(77)
 
@@ -246,7 +334,7 @@ def tuft(x, y, ztop, dense):
         EXTRAS.append((x + ox, y + oy, ztop + .25, x + ox + .2, y + oy + .2, ztop + .45, "flower", col))
 
 
-for (x, y, z), (typ, col) in list(world.items()):
+for (x, y, z), (typ, col) in ([] if WINTER else list(world.items())):
     if (x, y, z + 1) in world:
         continue
     if typ == "lawn":
@@ -259,6 +347,9 @@ SUN = {"day": (0.6, -0.22, 0.7), "golden": (0.74, -0.40, 0.54), "night": (0.45, 
 _l = math.sqrt(sum(v * v for v in SUN)); SUN = tuple(v / _l for v in SUN)
 SUNC = {"day": (1.0, 0.92, 0.74), "golden": (1.25, 0.86, 0.52), "night": (0.42, 0.52, 0.82)}[MODE]
 SKY = {"day": (0.44, 0.54, 0.74), "golden": (0.50, 0.50, 0.78), "night": (0.17, 0.21, 0.38)}[MODE]
+if WINTER:
+    SUNC = {"day": (1.0, 0.96, 0.9), "golden": (1.25, 0.84, 0.6), "night": (0.45, 0.56, 0.9)}[MODE]
+    SKY = {"day": (0.52, 0.6, 0.82), "golden": (0.52, 0.5, 0.8), "night": (0.2, 0.25, 0.46)}[MODE]
 TRANS = {"leaf": .45, "flower": .45}
 
 
@@ -314,6 +405,8 @@ def shade(base, n, center, aof=1.0, typ=""):
         v = base[i] * (sky + SUNC[i] * nd * vis * 1.05) * aof
         if MODE == "night" and typ in ("flower", "lotus"):
             v += base[i] * .32
+        if typ == "lamp":
+            v += base[i] * (.9 if MODE == "night" else .45)
         out.append(v)
     # gentle filmic curve + warm highlights
     out = [1 - math.exp(-2.1 * v) for v in out]
@@ -346,13 +439,22 @@ for (x, y, z), (typ, col) in world.items():
         if nb is not None and nb[0] != "water":
             continue
         base = col
-        if kind != "top" and typ == "lawn":
+        ftyp = typ
+        if WINTER and typ in ("grass", "lawn", "leaf", "wood", "stone", "path"):
+            h_ = (x * 73856093 ^ y * 19349663 ^ z * 83492791) % 100
+            if kind == "top" and (typ != "leaf" or h_ < 85):
+                base, ftyp = jitter("#f3f7fc", .02), "snow"
+            elif typ == "grass":
+                base, ftyp = jitter("#e8eef6", .02), "snow"
+        if ftyp == "snow":
+            pass
+        elif kind != "top" and typ == "lawn":
             base = world.get((x, y, z - 1), (None, hexrgb("#ece2cc")))[1]
         if kind != "top" and typ == "grass":
             base = tuple(v * .92 for v in col) if (x + y) % 2 else col
         c = (x + .5 + n[0] * .51, y + .5 + n[1] * .51, z + .5 + n[2] * .51)
-        rgb, vis = shade(base, n, c, ao(x, y, z, n), typ)
-        FACES.append((depth, face_pts(x, y, z, x + 1, y + 1, z + 1, kind), to_hex(rgb), 1.0, typ, vis, kind))
+        rgb, vis = shade(base, n, c, ao(x, y, z, n), ftyp)
+        FACES.append((depth, face_pts(x, y, z, x + 1, y + 1, z + 1, kind), to_hex(rgb), 1.0, ftyp, vis, kind))
 
 # water: a lowered translucent surface with depth tint
 for (x, y, z), (typ, _) in list(world.items()):
@@ -360,19 +462,19 @@ for (x, y, z), (typ, _) in list(world.items()):
         continue
     dist_edge = min((abs(x + .5 - 11.5) / 9.5), 1)
     deep = 1 - (((x - 11.5) / 9.5) ** 2 + ((y - 28.5) / 4.6) ** 2)
-    base = tuple(a * (1 - deep) + b * deep for a, b in zip(hexrgb("#6fd3c6"), hexrgb("#1f8a93")))
+    base = tuple(a * (1 - deep) + b * deep for a, b in zip(hexrgb("#d6eef6" if WINTER else "#6fd3c6"), hexrgb("#8fc6de" if WINTER else "#1f8a93")))
     rgb, vis = shade(base, (0, 0, 1), (x + .5, y + .5, WATER_TOP + .01))
     FACES.append((x + y + 2 * DEPTH_Z + .2, face_pts(x, y, 2, x + 1, y + 1, WATER_TOP, "top"), to_hex(rgb), .93, "water", vis, "top"))
     for kind, n in (("px", (1, 0, 0)), ("py", (0, 1, 0))):
         if (x + n[0], y + n[1], 2) not in world:
-            rgb2, _ = shade(hexrgb("#4cc1bd"), n, (x + .5, y + .5, 2.4))
+            rgb2, _ = shade(hexrgb("#a9d6e8" if WINTER else "#4cc1bd"), n, (x + .5, y + .5, 2.4))
             FACES.append((x + y + 2 * DEPTH_Z + .1, face_pts(x, y, 2, x + 1, y + 1, WATER_TOP, kind), to_hex(rgb2), .82, "water", 0, kind))
 
 for (x0, y0, z0, x1, y1, z1, typ, col) in EXTRAS:
     depth = (x0 + x1) / 2 + (y0 + y1) / 2 + z0 * DEPTH_Z + .5
     for kind, n in (("px", (1, 0, 0)), ("py", (0, 1, 0)), ("top", (0, 0, 1))):
         c = ((x0 + x1) / 2 + n[0] * .3, (y0 + y1) / 2 + n[1] * .3, z1 + .02)
-        rgb, vis = shade(col, n, c, 1.0, "flower")
+        rgb, vis = shade(col, n, c, 1.0, typ if typ in ("lamp", "snow") else "flower")
         FACES.append((depth, face_pts(x0, y0, z0, x1, y1, z1, kind), to_hex(rgb), 1.0, typ, vis, kind))
 
 FACES.sort(key=lambda f: f[0])
@@ -483,11 +585,21 @@ def build(theme, faces, typo=None):
         fire = (f'<path d="{glow}" fill="#ffd1e6" opacity=".45" filter="url(#bloom)"/>'
                 f'<g fill="#f7ff9e" filter="url(#glow)">{"".join(ff)}</g>')
 
-    # falling petals
+    # falling petals (summer) / snow (winter)
     petals = []
+    if WINTER:
+        sr2 = random.Random(8)
+        for i in range(70):
+            x, y = sr2.uniform(60, 1300), sr2.uniform(-40, 700)
+            rr = sr2.uniform(2.2, 4.4)
+            petals.append(f'<circle class="sn" style="animation-delay:-{sr2.uniform(0, 12):.1f}s;animation-duration:{sr2.uniform(9, 14):.1f}s" cx="{x:.0f}" cy="{y:.0f}" r="{rr:.1f}"/>')
+        lamp = "".join(fmt(f[1]) for f in faces if f[4] == "lamp")
+        petals.append(f'<path d="{lamp}" fill="#ffcf6e" opacity="{.8 if MODE == "night" else .35}" filter="url(#bloom)"/>')
     pr = random.Random(4)
     for i in range(10):
         x, y = pr.uniform(200, 1500), pr.uniform(120, 520)
+        if WINTER:
+            break
         petals.append(f'<rect class="pt" style="animation-delay:-{pr.uniform(0, 9):.1f}s" x="{x:.0f}" y="{y:.0f}" width="5" height="5" fill="{pr.choice(["#f7c3d8", "#e3d4ff", "#fff8e6"])}"/>')
 
     if typo:
@@ -518,6 +630,8 @@ def build(theme, faces, typo=None):
            "@keyframes tw{0%,100%{opacity:.1}50%{opacity:1}}.tw1{animation:tw 2.6s ease-in-out infinite}.tw2{animation:tw 3.4s ease-in-out infinite 1.2s}"
            "@keyframes fall{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translate(-120px,260px) rotate(320deg);opacity:0}}"
            "@keyframes ff{0%,100%{opacity:0;transform:translate(0,0)}30%{opacity:1}50%{opacity:.9;transform:translate(8px,-10px)}80%{opacity:.2}}.ff{animation:ff 5s ease-in-out infinite}"
+           "@keyframes sn{0%{transform:translate(0,0);opacity:0}8%{opacity:1}92%{opacity:1}100%{transform:translate(-40px,380px);opacity:0}}"
+           ".sn{animation:sn 11s linear infinite;fill:#fff;stroke:#b9c6d8;stroke-width:.8}"
            ".pt{animation:fall 9s linear infinite;transform-box:fill-box;transform-origin:center}" + font_css)
     defs = ('<filter id="bloom" x="-5%" y="-5%" width="110%" height="110%">'
             '<feGaussianBlur in="SourceGraphic" stdDeviation="9" result="b"/>'
@@ -541,6 +655,6 @@ if __name__ == "__main__":
     print("faces after cull", len(faces))
     for theme in ("light", "dark"):
         s = build(theme, faces)
-        p = os.path.join(out, f"voxel2_{MODE}_{theme}.svg")
+        p = os.path.join(out, f"voxel2_{THEME}_{MODE}_{theme}.svg")
         open(p, "w").write(s)
         print(p, f"{len(s) / 1024:.0f} KB")

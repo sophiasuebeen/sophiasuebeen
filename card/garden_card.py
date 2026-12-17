@@ -2,7 +2,7 @@
 Standard library only. Run hourly from GitHub Actions.
 
 usage:
-  python3 garden_card.py OUT_DIR [--mode auto|day|golden|night] [--sunrise 07:30 --sunset 17:15] [--data data.json]
+  python3 garden_card.py OUT_DIR [--mode auto|day|golden|night] [--theme auto|summer|winter] [--sunrise 07:30 --sunset 17:15] [--data data.json]
 
   --sunrise/--sunset : today's local times (e.g. from Open-Meteo daily=sunrise,sunset). Optional.
   --data             : {"weeks": [[sun..sat], ...52 weeks], "stats": {"total":137, "commits":34, "prs":14,
@@ -70,6 +70,8 @@ def main():
     ap.add_argument("--sunrise")
     ap.add_argument("--sunset")
     ap.add_argument("--data")
+    ap.add_argument("--theme", default="auto", choices=["auto", "summer", "winter"],
+                    help="auto = winter in Dec/Jan/Feb (Seoul), summer otherwise")
     a = ap.parse_args()
 
     sunrise, sunset = a.sunrise, a.sunset
@@ -79,6 +81,8 @@ def main():
         sunrise, sunset = sunrise or j.get("sunrise"), sunset or j.get("sunset")
     mode = a.mode if a.mode != "auto" else pick_mode(datetime.datetime.now(TZ), sunrise, sunset)
     os.environ["MODE"] = mode
+    season = a.theme if a.theme != "auto" else ("winter" if datetime.datetime.now(TZ).month in (12, 1, 2) else "summer")
+    os.environ["THEME"] = season
     if a.data:
         os.environ["GARDEN_DATA"] = os.path.abspath(a.data)
     sys.path.insert(0, HERE)
@@ -91,7 +95,7 @@ def main():
     for theme in ("light", "dark"):
         with open(os.path.join(a.out, f"garden_{theme}.svg"), "w") as f:
             f.write(voxel2.build(theme, faces, typo))
-    print(mode)
+    print(season, mode)
 
 
 if __name__ == "__main__":

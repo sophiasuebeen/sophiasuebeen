@@ -3,7 +3,13 @@ name: Contribution Garden
 on:
   schedule:
     - cron: "2-57/5 * * * *"  # Every five minutes, offset from the top of the hour.
-  workflow_dispatch:
+  workflow_dispatch:          # Actions tab → "Run workflow" → pick a theme
+    inputs:
+      theme:
+        description: "Garden theme (keep = leave as is)"
+        type: choice
+        default: keep
+        options: [keep, auto, winter, summer]
   push:
     branches: [main]
     paths:
@@ -30,6 +36,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Save theme choice
+        if: github.event_name == 'workflow_dispatch' && inputs.theme != 'keep'
+        run: echo "${{ inputs.theme }}" > garden/theme.txt
+
       - name: Fetch data
         env:
           GH_TOKEN: ${{ secrets.GARDEN_TOKEN || secrets.GITHUB_TOKEN }}
@@ -38,7 +48,8 @@ jobs:
 
       - name: Render garden and refresh image URLs
         run: |
-          python3 card/garden_card.py garden --data data.json
+          THEME=$(cat garden/theme.txt 2>/dev/null || echo auto)
+          python3 card/garden_card.py garden --data data.json --theme "$THEME"
           python3 card/hello_card.py garden --data data.json
           python3 card/update_readme.py
 
@@ -46,7 +57,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add garden/*.svg README.md
+          git add garden/*.svg garden/theme.txt README.md
           git diff --cached --quiet || git commit -m "Refresh contribution garden"
           git pull --rebase -q
           git push

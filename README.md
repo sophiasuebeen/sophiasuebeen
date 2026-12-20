@@ -18,7 +18,7 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./garden/garden_dark.svg?v=6b9e52ee6d301911">
-    <img src="./garden/garden_light.svg?v=40e17f1c9300c495" width="880" alt="Contribution Garden: my GitHub contributions over the last year, under Seoul's current sky">
+    <source media="(prefers-color-scheme: dark)" srcset="./garden/garden_dark.svg?v=292f43b54865f72f">
+    <img src="./garden/garden_light.svg?v=153ecdc67f52ed6a" width="880" alt="Contribution Garden: my GitHub contributions over the last year, under Seoul's current sky">
   </picture>
 </p>
